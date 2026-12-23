@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Holter ECG · Suivi à distance</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="entete">
+  <div class="marque">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 12h4l2-5 4 10 2-5h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    <div>
+      <h1>Holter ECG · Suivi à distance</h1>
+      <p class="sous">Prototype pédagogique — ne pas utiliser pour un diagnostic</p>
+    </div>
+  </div>
+  <div class="entete-droite">
+    <span class="etat" id="puce-ttn"><b>TTN</b> <span>…</span></span>
+    <span class="etat" id="puce-carte"><b>Carte</b> <span>…</span></span>
+    <span class="utilisateur" id="utilisateur"></span>
+    <button type="button" id="deconnexion">Se déconnecter</button>
+  </div>
+</header>
+
+<div class="alertes-zone" id="zone-bandeaux" role="status" aria-live="polite"></div>
+
+<main class="vue">
+  <div class="grille trois">
+    <section class="carte" aria-labelledby="t-fc">
+      <div class="carte-titre">
+        <h2 id="t-fc">Fréquence cardiaque</h2>
+        <span class="aide">dernier message de la carte</span>
+      </div>
+      <div class="fc-distant">
+        <div class="fc-valeur grande" id="fc-bpm">—</div>
+        <div class="fc-unite">bpm (moyenne sur la période d'envoi)</div>
+        <div class="pastilles" id="fc-flags"></div>
+        <dl class="mini">
+          <dt>Min / max</dt><dd id="fc-minmax">—</dd>
+          <dt>Reçu</dt><dd id="fc-recu">—</dd>
+          <dt>Carte</dt><dd id="fc-carte">—</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="carte" aria-labelledby="t-lora">
+      <div class="carte-titre">
+        <h2 id="t-lora">Liaison LoRa</h2>
+        <span class="aide">vue par la passerelle</span>
+      </div>
+      <div class="lora-duo">
+        <div class="lora-val"><span id="lora-rssi">—</span><small>dBm RSSI</small></div>
+        <div class="lora-val"><span id="lora-snr">—</span><small>dB SNR</small></div>
+      </div>
+      <div id="lora-qualite"></div>
+      <dl class="mini">
+        <dt>Passerelle</dt><dd id="lora-gw">—</dd>
+        <dt>Étalement</dt><dd id="lora-sf">—</dd>
+        <dt>Messages reçus (24 h)</dt><dd id="lora-n24">—</dd>
+      </dl>
+    </section>
+
+    <section class="carte" aria-labelledby="t-seuils">
+      <div class="carte-titre">
+        <h2 id="t-seuils">Seuils d'alerte</h2>
+        <span class="aide" id="seuils-quota"></span>
+      </div>
+      <dl class="mini">
+        <dt>Appliqués par la carte</dt><dd id="seuils-actifs">—</dd>
+        <dt>Dernière demande</dt><dd id="seuils-demande">—</dd>
+      </dl>
+      <p class="lecture-seule" id="seuils-lecture" hidden>Lecture seule : seul un compte « médecin » peut modifier les seuils.</p>
+      <form id="form-seuils" class="seuils" hidden novalidate>
+        <div class="ligne">
+          <label for="s-bas">Bradycardie sous</label>
+          <input id="s-bas" name="bas" type="number" inputmode="numeric" required> <span>bpm</span>
+        </div>
+        <div class="ligne">
+          <label for="s-haut">Tachycardie au-dessus de</label>
+          <input id="s-haut" name="haut" type="number" inputmode="numeric" required> <span>bpm</span>
+        </div>
+        <button type="submit" class="principal" id="s-verifier">Vérifier avant l'envoi</button>
+      </form>
+      <div class="confirmation" id="seuils-confirm" role="alertdialog" aria-labelledby="seuils-confirm-texte" hidden>
+        <p id="seuils-confirm-texte"></p>
+        <div class="actions">
+          <button type="button" class="danger" id="s-confirmer">Confirmer l'envoi à la carte</button>
+          <button type="button" id="s-annuler">Annuler</button>
+        </div>
+      </div>
+      <p class="message" id="seuils-msg" role="status" hidden></p>
+    </section>
+  </div>
+
+  <div class="grille" id="bloc-bas">
+    <section class="carte large" aria-labelledby="t-histo">
+      <div class="carte-titre">
+        <h2 id="t-histo">Historique de la fréquence cardiaque</h2>
+        <span class="aide" id="histo-info"></span>
+      </div>
+      <form class="periode" id="form-periode">
+        <label>Début <input type="datetime-local" step="1" name="debut" required></label>
+        <label>Fin <input type="datetime-local" step="1" name="fin" required></label>
+        <div class="raccourcis" id="raccourcis" role="group" aria-label="Périodes prédéfinies">
+          <button type="button" data-duree="3600">1 h</button>
+          <button type="button" data-duree="21600">6 h</button>
+          <button type="button" data-duree="86400" aria-pressed="true">24 h</button>
+          <button type="button" data-duree="604800">7 j</button>
+        </div>
+        <button type="submit" class="principal">Afficher</button>
+        <a class="bouton" id="csv" href="#" download>Exporter (CSV)</a>
+      </form>
+      <div class="chiffres" id="chiffres"></div>
+      <canvas id="g-fc" height="260" role="img" aria-label="Courbe de la fréquence cardiaque sur la période"></canvas>
+      <canvas id="g-rssi" height="120" role="img" aria-label="Courbe du RSSI sur la période"></canvas>
+      <canvas id="g-snr" height="110" role="img" aria-label="Courbe du SNR sur la période"></canvas>
+      <p class="aide">Trait : fréquence moyenne de chaque message ; barres : minimum et maximum de la période d'envoi. Les heures sont celles de cet appareil.</p>
+      <details>
+        <summary>Tous les messages de la période</summary>
+        <div class="defilant">
+          <table class="tableau" id="table-messages">
+            <thead><tr><th>Reçu</th><th class="num">FC moy</th><th class="num">Min</th><th class="num">Max</th><th>État</th><th class="num">Seuils</th><th class="num">RSSI</th><th class="num">SNR</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section class="carte" aria-labelledby="t-alertes">
+      <div class="carte-titre">
+        <h2 id="t-alertes">Journal des alertes</h2>
+        <span class="aide">50 dernières</span>
+      </div>
+      <div class="defilant">
+        <table class="tableau" id="table-alertes">
+          <thead><tr><th>Reçu</th><th>Alerte</th><th class="num">FC</th><th class="num">Seuils</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="carte" aria-labelledby="t-modifs">
+      <div class="carte-titre">
+        <h2 id="t-modifs">Modifications des seuils</h2>
+        <span class="aide">qui, quand, état</span>
+      </div>
+      <div class="defilant">
+        <table class="tableau" id="table-consignes">
+          <thead><tr><th>Demandé</th><th>Par</th><th class="num">Seuils</th><th>État</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+<p class="pied">Données : messages LoRaWAN de la carte reçus via The Things Network. Les seuils sont envoyés à la carte par downlink : elle les applique après son prochain message, puis les confirme dans ce message.</p>
+<script src="graphes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

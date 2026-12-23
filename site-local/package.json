@@ -1,0 +1,14 @@
+{
+  "name": "holter-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend local du Holter ECG : port série -> InfluxDB 1.x + API HTTP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "simulate": "SIMULATE=1 node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

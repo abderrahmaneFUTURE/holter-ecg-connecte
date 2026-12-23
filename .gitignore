@@ -1,0 +1,9 @@
+# secrets : ne jamais les versionner
+secrets.h
+ttn.env
+*.hex
+# données et comptes locaux
+donnees/
+node_modules/
+PAUSE_SERIE
+*.deb

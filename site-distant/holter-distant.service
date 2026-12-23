@@ -1,0 +1,21 @@
+[Unit]
+Description=Holter ECG - site distant (TTN -> SQLite + interface web avec connexion)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=__UTILISATEUR__
+WorkingDirectory=__DOSSIER__
+ExecStart=__NODE__ __DOSSIER__/server.js
+Environment=PORT=3001
+Restart=always
+RestartSec=3
+# durcissement : le site n'a besoin que de son dossier
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=__DOSSIER__/donnees
+
+[Install]
+WantedBy=multi-user.target

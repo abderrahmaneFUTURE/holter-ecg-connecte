@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Holter ECG · Site local</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="entete">
+  <div class="marque">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 12h4l2-5 4 10 2-5h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    <div>
+      <h1>Holter ECG · Site local</h1>
+      <p class="sous">Chez le patient : ECG en direct, enregistrement et liaison LoRa — prototype pédagogique, pas de diagnostic</p>
+    </div>
+  </div>
+  <div class="entete-droite"><span class="horloge" id="horloge"></span></div>
+</header>
+
+<div class="alertes-zone" id="zone-bandeaux" role="status" aria-live="polite"></div>
+
+<main class="vue">
+  <section class="etats" id="etats-local" aria-label="État du système"></section>
+
+  <div class="grille">
+    <section class="carte large" aria-labelledby="t-direct">
+      <div class="carte-titre">
+        <h2 id="t-direct">ECG en direct</h2>
+        <span class="aide">10 dernières secondes · grand carreau = 0,2 s</span>
+        <button type="button" id="figer" aria-pressed="false">Figer l'image</button>
+      </div>
+      <div class="direct">
+        <canvas id="ecg-direct" height="280" role="img" aria-label="Tracé de l'ECG en direct"></canvas>
+        <aside class="fc-bloc" aria-label="Fréquence cardiaque calculée par la carte">
+          <div class="fc-valeur" id="fc-local">—</div>
+          <div class="fc-unite">bpm (calcul carte)</div>
+          <div class="pastille" id="fc-etat">En attente</div>
+          <dl class="mini">
+            <dt>Seuils d'alerte</dt><dd id="seuils-carte">—</dd>
+            <dt>Valeur brute</dt><dd id="brut-dernier">—</dd>
+            <dt>Min / max 10 s</dt><dd id="brut-minmax">—</dd>
+          </dl>
+        </aside>
+      </div>
+      <p class="aide">Les seuils d'alerte sont réglés à distance par le médecin (site distant) : ce site ne permet pas de les modifier.</p>
+    </section>
+
+    <section class="carte" aria-labelledby="t-brut">
+      <div class="carte-titre">
+        <h2 id="t-brut">Mesures brutes</h2>
+        <span class="aide">CAN 10 bits sur A0, 360 éch/s</span>
+      </div>
+      <table class="tableau" id="table-brut">
+        <thead><tr><th>Horodatage</th><th class="num">Valeur CAN</th><th class="num">Tension</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section class="carte" aria-labelledby="t-lora">
+      <div class="carte-titre">
+        <h2 id="t-lora">Liaison LoRa</h2>
+        <span class="aide">RSSI / SNR</span>
+      </div>
+      <div class="lora-duo">
+        <div>
+          <h3>Reçu par la passerelle (TTN)</h3>
+          <div class="lora-val"><span id="l-rssi-gw">—</span><small>dBm RSSI</small></div>
+          <div class="lora-val"><span id="l-snr-gw">—</span><small>dB SNR</small></div>
+          <div id="l-qualite"></div>
+          <p class="aide" id="l-gw-info">Aucun message reçu</p>
+        </div>
+        <div>
+          <h3>Reçu par la carte (downlink)</h3>
+          <div class="lora-val"><span id="l-rssi-carte">—</span><small>dBm RSSI</small></div>
+          <div class="lora-val"><span id="l-snr-carte">—</span><small>dB SNR</small></div>
+          <p class="aide" id="l-carte-info">Aucun downlink reçu</p>
+        </div>
+      </div>
+      <canvas id="lora-local" height="120" role="img" aria-label="RSSI sur 24 heures"></canvas>
+      <canvas id="lora-local-snr" height="100" role="img" aria-label="SNR sur 24 heures"></canvas>
+      <p class="aide">Historique 24 h (vu par la passerelle). Qualité : RSSI &gt; −100 dBm et SNR &gt; 0 dB = bonne.</p>
+    </section>
+
+    <section class="carte large" aria-labelledby="t-histo">
+      <div class="carte-titre">
+        <h2 id="t-histo">Historique et ECG enregistré</h2>
+        <span class="aide" id="histo-info"></span>
+      </div>
+      <form class="periode" id="form-histo-local">
+        <label>Début <input type="datetime-local" step="1" name="debut" required></label>
+        <label>Fin <input type="datetime-local" step="1" name="fin" required></label>
+        <div class="raccourcis" role="group" aria-label="Périodes prédéfinies">
+          <button type="button" data-duree="60">1 min</button>
+          <button type="button" data-duree="600">10 min</button>
+          <button type="button" data-duree="3600">1 h</button>
+          <button type="button" data-duree="86400">24 h</button>
+        </div>
+        <button type="submit" class="principal">Afficher</button>
+        <a class="bouton" id="csv-local" href="#" download>Mesures brutes (CSV)</a>
+      </form>
+      <div class="chiffres" id="chiffres-histo"></div>
+      <canvas id="ecg-histo" height="260" role="img" aria-label="ECG enregistré sur la période"></canvas>
+      <canvas id="fc-histo" height="120" role="img" aria-label="Fréquence cardiaque sur la période"></canvas>
+      <p class="aide">Au-delà de ~14 s, chaque point affiché résume une tranche (minimum et maximum), ce qui garde les pics R visibles. Le CSV contient toutes les mesures brutes (période ≤ 1 h).</p>
+    </section>
+  </div>
+</main>
+<script src="graphes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

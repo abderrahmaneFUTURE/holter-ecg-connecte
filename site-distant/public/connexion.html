@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Connexion · Holter ECG</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-connexion">
+<main class="connexion">
+  <div class="marque">
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M2 12h4l2-5 4 10 2-5h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    <div>
+      <h1>Holter ECG · Suivi à distance</h1>
+      <p class="sous">Accès réservé au personnel soignant</p>
+    </div>
+  </div>
+  <form id="form" class="formulaire" method="post" action="/connexion" novalidate>
+    <label>Identifiant
+      <input name="nom" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+    </label>
+    <label>Mot de passe
+      <input name="mdp" type="password" autocomplete="current-password" required>
+    </label>
+    <p id="erreur" class="message ko" role="alert" hidden></p>
+    <button type="submit" class="principal" id="envoyer">Se connecter</button>
+  </form>
+  <p class="note">Prototype pédagogique : ne pas utiliser pour un diagnostic. La session se ferme après 30 minutes d'inactivité.</p>
+</main>
+<script src="connexion.js"></script>
+</body>
+</html>
