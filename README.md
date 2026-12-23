@@ -2,7 +2,7 @@
 
 Prototype de **Holter connecté** : un ECG (simulé) est mesuré à 360 Hz par une carte The Things UNO, analysé sur la carte (fréquence cardiaque, bradycardie, tachycardie, rythme irrégulier, pause, signal perdu), enregistré en entier sur un Raspberry Pi, et résumé en **un message LoRa de 6 octets** envoyé à The Things Network (TTN). Deux sites web : un **site local** (patient, lecture seule) et un **site distant** (médecin, avec connexion, rôles *lecteur* et *médecin*, réglage des seuils à distance).
 
-> Prototype pédagogique (M2 SICOM, UCE3 Application IOT, Université d'Avignon). Ce n'est pas un dispositif médical : aucun diagnostic.
+> Prototype pédagogique (M2 SYRIUS, UCE3 Application IOT, Université d'Avignon). Ce n'est pas un dispositif médical : aucun diagnostic.
 
 **Auteurs** : Abderrahmane AIT EL MOUDDENE et Ahmed TANERHORT (binôme, M2 SICOM, Université d'Avignon).  
 **Enseignants** : Marc Silanus et Eric Zouania.
